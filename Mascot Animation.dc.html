@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  html, body { margin: 0; padding: 0; background: #000; }
+  a { color: #e79a3f; }
+  a:hover { color: #f5f4f0; }
+  input[type="range"].scrub { -webkit-appearance: none; appearance: none; background: transparent; }
+  input[type="range"].scrub::-webkit-slider-runnable-track { height: 2px; background: #2a2a28; }
+  input[type="range"].scrub::-webkit-slider-thumb { -webkit-appearance: none; width: 12px; height: 12px; margin-top: -5px; border-radius: 50%; background: #e79a3f; }
+  input[type="range"].scrub::-moz-range-track { height: 2px; background: #2a2a28; }
+  input[type="range"].scrub::-moz-range-thumb { width: 12px; height: 12px; border: 0; border-radius: 50%; background: #e79a3f; }
+</style>
+</helmet>
+<div ref="{{ rootRef }}" style="background: #000; min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 24px; box-sizing: border-box; font-family: 'IBM Plex Mono', ui-monospace, monospace;">
+  <div style="width: 100%; max-width: 1920px; aspect-ratio: 16 / 9; background: #000;">
+    <svg viewBox="0 0 1920 1080" width="100%" height="100%" style="display: block;">
+      <rect x="0" y="0" width="1920" height="1080" fill="#000"></rect>
+      <g class="cam">
+        <g data-actor="0">
+          <g data-sq="0">
+            <path data-body="0" d="" fill="#f5f4f0"></path>
+            <g data-eyes="0">
+              <path data-eye="0l" d="" fill="#000"></path>
+              <path data-eye="0r" d="" fill="#000"></path>
+            </g>
+          </g>
+        </g>
+        <g data-actor="1">
+          <g data-sq="1">
+            <path data-body="1" d="" fill="#f5f4f0"></path>
+            <g data-eyes="1">
+              <path data-eye="1l" d="" fill="#000"></path>
+              <path data-eye="1r" d="" fill="#000"></path>
+            </g>
+          </g>
+        </g>
+        <g data-actor="2">
+          <g data-sq="2">
+            <path data-body="2" d="" fill="#f5f4f0"></path>
+            <g data-eyes="2">
+              <path data-eye="2l" d="" fill="#000"></path>
+              <path data-eye="2r" d="" fill="#000"></path>
+            </g>
+          </g>
+        </g>
+        <g data-actor="3">
+          <g data-sq="3">
+            <path data-body="3" d="" fill="#f5f4f0"></path>
+            <g data-eyes="3">
+              <path data-eye="3l" d="" fill="#000"></path>
+              <path data-eye="3r" d="" fill="#000"></path>
+            </g>
+          </g>
+        </g>
+      </g>
+    </svg>
+  </div>
+  <div style="width: 100%; max-width: 1920px; display: flex; align-items: center; gap: 20px; padding: 14px 4px 4px; box-sizing: border-box;">
+    <button onClick="{{ toggle }}" ref="{{ btnRef }}" style="flex: none; width: 96px; padding: 9px 0; background: #111110; color: #f5f4f0; border: 1px solid #2a2a28; border-radius: 3px; font: 500 12px/1 'IBM Plex Mono', monospace; letter-spacing: 0.1em; text-transform: uppercase; cursor: pointer;" style-hover="background: #1b1b19; border-color: #4a4a46;">PLAY</button>
+    <input type="range" class="scrub" min="0" max="360" step="1" defaultValue="0" onInput="{{ scrub }}" ref="{{ rangeRef }}" style="flex: 1 1 auto; min-width: 0; height: 12px; cursor: pointer;" />
+    <div style="flex: none; display: flex; align-items: baseline; gap: 10px; font: 400 12px/1 'IBM Plex Mono', monospace; color: #8e8b84; letter-spacing: 0.08em;">
+      <span ref="{{ frameRef }}" style="color: #f5f4f0; font-variant-numeric: tabular-nums;">000</span>
+      <span>/ 360 F</span>
+      <span ref="{{ timeRef }}" style="color: #3ab3b0; font-variant-numeric: tabular-nums;">0.00s</span>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1920,&quot;height&quot;:1180}}">
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.rootRef = React.createRef();
+    this.rangeRef = React.createRef();
+    this.frameRef = React.createRef();
+    this.timeRef = React.createRef();
+    this.btnRef = React.createRef();
+    this.FPS = 30;
+    this.DUR = 12;
+    this.DT = 1 / 120;
+    this.S = 200;
+    this.SLOT = -400;          // stack pitch
+    this.rowX = (i) => (i - 1.5) * 460;
+    this.EYE = { spine: 25.5, arm: 13.5, weight: 11, tilt: 12, gap: 39 };
+  }
+
+  // ---- model -------------------------------------------------------------
+  makeActor(i) {
+    const E = this.EYE;
+    const P = (t, k, d) => ({ v: t, t, vel: 0, k, d });
+    const a = {
+      i,
+      P: {
+        sides: P(64, 180, 20), radius: P(200, 220, 21), corner: P(0.55, 200, 19),
+        squashX: P(1, 240, 18), squashY: P(1, 230, 20), rotation: P(0, 190, 20),
+        posX: P(0, 200, 24), posY: P(i === 0 ? 0 : this.SLOT * i - 1500, 300, 20),
+        breath: P(i === 0 ? 1 : 0, 120, 22),
+        spineL: P(E.spine, 260, 28), spineR: P(E.spine, 256, 28),
+        armL: P(E.arm, 250, 26), armR: P(E.arm, 246, 26),
+        weightL: P(E.weight, 230, 24), weightR: P(E.weight, 226, 24),
+        tiltL: P(E.tilt, 190, 20), tiltR: P(E.tilt, 186, 20),
+        gap: P(E.gap, 240, 25), eyeScale: P(2.2, 240, 26),
+        eyeX: P(69, 250, 26), eyeY: P(-69, 250, 26)
+      }
+    };
+    a.base = {};
+    for (const k in a.P) a.base[k] = { k: a.P[k].k, d: a.P[k].d };
+    a.home = { k: {}, d: {} };
+    for (const k in a.P) { a.home.k[k] = a.P[k].k; a.home.d[k] = a.P[k].d; }
+    a.init = {};
+    for (const k in a.P) a.init[k] = a.P[k].t;
+    return a;
+  }
+
+  reset() {
+    this.actors = [0, 1, 2, 3].map((i) => this.makeActor(i));
+    const P = (t, k, d) => ({ v: t, t, vel: 0, k, d });
+    this.cam = { P: { scale: P(1, 62, 16), x: P(0, 62, 16), y: P(0, 62, 16) } };
+    this.cam.base = { scale: { k: 62, d: 16 }, x: { k: 62, d: 16 }, y: { k: 62, d: 16 } };
+    this.time = 0;
+    this.cueAt = 0;
+  }
+
+  // ---- cue list (times in seconds; every entry only moves targets) --------
+  buildCues() {
+    const C = [];
+    const at = (t, f) => C.push({ t, f });
+    const A = (i) => this.actors[i];
+    const set = (i, o) => { const a = A(i); for (const k in o) a.P[k].t = o[k]; };
+    const sp = (i, k, kk, dd) => { const a = A(i); a.base[k].k = kk; a.base[k].d = dd; };
+    const home = (i, keys) => { const a = A(i); keys.forEach((k) => { a.base[k].k = a.home.k[k]; a.base[k].d = a.home.d[k]; }); };
+    const cam = (o, kk, dd) => { for (const k in o) { this.cam.P[k].t = o[k]; if (kk) { this.cam.base[k].k = kk; this.cam.base[k].d = dd; } } };
+    const E = this.EYE;
+
+    // blink: spine -> w (slit), then s and w together (bar), reopen with overshoot
+    const blink = (i, t) => {
+      at(t, () => { sp(i, 'spineL', 2100, 92); sp(i, 'spineR', 2100, 92); set(i, { spineL: E.weight, spineR: E.weight }); });
+      at(t + 0.07, () => {
+        ['spineL', 'spineR', 'weightL', 'weightR'].forEach((k) => sp(i, k, 3400, 118));
+        set(i, { spineL: 5, spineR: 5, weightL: 5, weightR: 5 });
+      });
+      at(t + 0.11, () => {
+        ['spineL', 'spineR'].forEach((k) => sp(i, k, 1100, 46));
+        ['weightL', 'weightR'].forEach((k) => sp(i, k, 1300, 72));
+        set(i, { spineL: E.spine * 1.09, spineR: E.spine * 1.09, weightL: E.weight, weightR: E.weight });
+      });
+      at(t + 0.22, () => {
+        home(i, ['spineL', 'spineR', 'weightL', 'weightR']);
+        set(i, { spineL: E.spine, spineR: E.spine });
+      });
+    };
+
+    // landing: impact squash, then a loose spring lets it overshoot back
+    const land = (i, t, sx, sy) => {
+      at(t, () => {
+        sp(i, 'squashX', 900, 42); sp(i, 'squashY', 900, 42);
+        set(i, { squashX: sx || 1.18, squashY: sy || 0.82 });
+      });
+      at(t + 0.08, () => {
+        sp(i, 'squashX', 220, 11); sp(i, 'squashY', 220, 11);
+        set(i, { squashX: 1, squashY: 1 });
+      });
+      at(t + 0.6, () => home(i, ['squashX', 'squashY']));
+    };
+    const compress = (i, t) => {              // stack member absorbing an impact
+      at(t, () => { sp(i, 'squashY', 800, 40); set(i, { squashY: 0.97 }); });
+      at(t + 0.07, () => { sp(i, 'squashY', 230, 12); set(i, { squashY: 1 }); });
+      at(t + 0.55, () => home(i, ['squashY']));
+    };
+
+    // 0.0–1.4  idle: hero breathing, one blink
+    blink(0, 0.9);
+
+    // 1.4–2.8  three drop in and stack
+    for (let i = 1; i <= 3; i++) {
+      const t = 1.4 + (i - 1) * 0.22;
+      at(t, () => {
+        sp(i, 'posY', 300, 20);
+        set(i, { posY: this.SLOT * i, squashX: 0.9, squashY: 1.14 });   // launch stretch
+      });
+      land(i, t + 0.38);
+      for (let j = 0; j < i; j++) compress(j, t + 0.38);
+      at(t + 0.55, () => set(i, { breath: 1 }));
+      blink(i, t + 0.5);
+    }
+
+    // 2.8–4.6  camera pulls back, tower sways with each member lagging
+    at(2.8, () => cam({ scale: 0.5, y: 300 }, 42, 13));
+    for (let i = 0; i < 4; i++) {
+      const t = 3.7 + i * 0.06;
+      at(t, () => { sp(i, 'rotation', 170, 13); set(i, { rotation: -4 }); });
+      at(t + 0.3, () => set(i, { rotation: 3 }));
+      at(t + 0.6, () => { sp(i, 'rotation', 95, 7); set(i, { rotation: 0 }); });
+      at(t + 1.7, () => home(i, ['rotation']));
+    }
+
+    // 4.6–5.9  hold: breathing, blinks rippling up the tower
+    for (let i = 0; i < 4; i++) blink(i, 5.05 + i * 0.13);
+
+    // 5.9–7.6  tower hops apart into a row
+    at(5.9, () => cam({ y: 0 }, 70, 18));
+    for (let i = 0; i < 4; i++) {
+      const t = 6.05 + i * 0.12;
+      at(t, () => {                                   // crouch, then launch
+        sp(i, 'posX', 130, 17); sp(i, 'posY', 260, 14);
+        sp(i, 'squashX', 700, 40); sp(i, 'squashY', 700, 40);
+        set(i, { posX: this.rowX(i), posY: this.SLOT * i - 320, squashX: 0.86, squashY: 1.22 });
+      });
+      at(t + 0.3, () => {                             // fall to the ground line
+        sp(i, 'posY', 520, 30);
+        set(i, { posY: 0, squashX: 0.94, squashY: 1.1 });
+      });
+      land(i, t + 0.62, 1.2, 0.8);
+      at(t + 0.7, () => home(i, ['posX', 'posY']));
+      blink(i, t + 0.66);
+    }
+
+    // 7.6–8.6  hold: the row glances left, then a synced blink
+    for (let i = 0; i < 4; i++) {
+      at(7.7 + i * 0.04, () => { sp(i, 'eyeX', 300, 17); set(i, { eyeX: 30, gap: 34 }); });
+      at(8.3 + i * 0.04, () => { set(i, { eyeX: 69, gap: E.gap }); });
+      at(8.9, () => home(i, ['eyeX']));
+    }
+    for (let i = 0; i < 4; i++) blink(i, 8.05);
+
+    // 8.6–10.2  the crew launches out of frame, camera closes on the hero
+    for (let i = 1; i <= 3; i++) {
+      const t = 8.7 + (i - 1) * 0.1;
+      at(t, () => { sp(i, 'squashX', 800, 40); sp(i, 'squashY', 800, 40); set(i, { squashX: 0.8, squashY: 1.3 }); });
+      at(t + 0.1, () => {
+        sp(i, 'posY', 150, 9); sp(i, 'posX', 90, 14);
+        set(i, { posY: -2100, posX: this.rowX(i) + (i - 2) * 260, breath: 0 });
+      });
+    }
+    at(9.0, () => cam({ scale: 1, x: -this.rowX(0), y: 0 }, 46, 14));
+    land(0, 10.05, 1.1, 0.9);
+
+    // 10.2–12.0  hero settles: an eyebrow beat, two blinks, stillness
+    at(10.3, () => { sp(0, 'tiltL', 150, 11); sp(0, 'tiltR', 146, 11); set(0, { tiltL: 19, tiltR: 19 }); });
+    at(10.9, () => { sp(0, 'tiltL', 120, 8); sp(0, 'tiltR', 118, 8); set(0, { tiltL: E.tilt, tiltR: E.tilt }); });
+    at(11.9, () => home(0, ['tiltL', 'tiltR']));
+    blink(0, 10.7);
+    blink(0, 11.5);
+
+    C.sort((a, b) => a.t - b.t);
+    this.cues = C;
+  }
+
+  // ---- deterministic simulation -----------------------------------------
+  stepOnce() {
+    const dt = this.DT;
+    const all = this.actors.map((a) => a).concat([this.cam]);
+    for (const o of all) {
+      for (const key in o.P) {
+        const p = o.P[key], b = o.base[key];
+        const a = -b.k * (p.v - p.t) - b.d * p.vel;
+        p.vel += a * dt;
+        p.v += p.vel * dt;
+      }
+    }
+    this.time += dt;
+    while (this.cueAt < this.cues.length && this.cues[this.cueAt].t <= this.time) {
+      this.cues[this.cueAt].f();
+      this.cueAt++;
+    }
+  }
+
+  simTo(t) {
+    if (t < this.time) { this.reset(); this.buildCues(); }
+    let guard = 0;
+    while (this.time < t && guard++ < 40000) this.stepOnce();
+  }
+
+  // ---- shape -------------------------------------------------------------
+  polyR(phi, n, R) {
+    const seg = (Math.PI * 2) / n;
+    const a = ((phi % seg) + seg) % seg - seg / 2;
+    return (R * Math.cos(seg / 2)) / Math.cos(a);
+  }
+
+  body(sides, radius, corner) {
+    const key = sides.toFixed(2) + ':' + radius.toFixed(1) + ':' + corner.toFixed(3);
+    this._pc = this._pc || {};
+    if (this._pc[key]) return this._pc[key];
+    const S = this.S, r = new Array(S), n = Math.max(3, sides);
+    const nf = Math.max(3, Math.floor(n)), nc = Math.max(3, Math.ceil(n)), f = n - nf;
+    for (let j = 0; j < S; j++) {
+      const phi = (j / S) * Math.PI * 2;
+      const a = this.polyR(phi, nf, radius);
+      const b = nc === nf ? a : this.polyR(phi, nc, radius);
+      r[j] = a + (b - a) * f;
+    }
+    const w = Math.max(0, Math.round(corner * (S / n) * 0.5));
+    if (w > 0) {
+      for (let pass = 0; pass < 2; pass++) {
+        const src = r.slice();
+        for (let j = 0; j < S; j++) {
+          let s = 0;
+          for (let o = -w; o <= w; o++) s += src[(j + o + S * 2) % S];
+          r[j] = s / (2 * w + 1);
+        }
+      }
+      let mx = 0;
+      for (let j = 0; j < S; j++) if (r[j] > mx) mx = r[j];
+      const f2 = mx > 0 ? radius / mx : 1;
+      for (let j = 0; j < S; j++) r[j] *= f2;
+    }
+    let d = '';
+    for (let j = 0; j < S; j++) {
+      const phi = (j / S) * Math.PI * 2;
+      d += (j ? 'L' : 'M') + (r[j] * Math.cos(phi)).toFixed(1) + ' ' + (r[j] * Math.sin(phi)).toFixed(1);
+    }
+    d += 'Z';
+    const keys = Object.keys(this._pc);
+    if (keys.length > 60) delete this._pc[keys[0]];
+    this._pc[key] = d;
+    return d;
+  }
+
+  // filled 8-vertex bracket; hard miters by construction
+  eyePath(s, a, w, mirror) {
+    const m = mirror ? -1 : 1;
+    const v = [[-a, -s], [w, -s], [w, s], [-a, s], [-a, s - w], [0, s - w], [0, -s + w], [-a, -s + w]];
+    return 'M' + v.map(([x, y]) => (x * m).toFixed(1) + ' ' + y.toFixed(1)).join('L') + 'Z';
+  }
+
+  // ---- render ------------------------------------------------------------
+  draw() {
+    const t = this.time, el = this.el, C = this.cam.P;
+    el.cam.setAttribute('transform', 'translate(' + (960 + C.x.v).toFixed(1) + ',' + (540 + C.y.v).toFixed(1) + ') scale(' + C.scale.v.toFixed(4) + ')');
+    for (let i = 0; i < 4; i++) {
+      const P = this.actors[i].P;
+      const py = P.posY.v, px = P.posX.v;
+      el.actor[i].setAttribute('transform', 'translate(' + px.toFixed(1) + ',' + py.toFixed(1) + ') rotate(' + P.rotation.v.toFixed(2) + ',0,' + (200 - py).toFixed(1) + ')');
+      const breath = 1 + 0.0125 * (1 - Math.cos((t / 2.4) * Math.PI * 2)) * Math.max(0, P.breath.v);
+      el.sq[i].setAttribute('transform', 'translate(0,200) scale(' + P.squashX.v.toFixed(4) + ',' + (P.squashY.v * breath).toFixed(4) + ') translate(0,-200)');
+      el.body[i].setAttribute('d', this.body(P.sides.v, P.radius.v, P.corner.v));
+      el.eyes[i].setAttribute('transform', 'translate(' + P.eyeX.v.toFixed(1) + ',' + P.eyeY.v.toFixed(1) + ') scale(' + P.eyeScale.v.toFixed(3) + ')');
+      const half = P.gap.v / 2;
+      const eye = (node, s, mirror) => {
+        const wv = Math.max(0.5, P['weight' + s].v);
+        node.setAttribute('d', this.eyePath(Math.max(wv, P['spine' + s].v), Math.max(0, P['arm' + s].v), wv, mirror));
+        node.setAttribute('transform', 'translate(' + (mirror ? half : -half).toFixed(1) + ',0) skewX(' + P['tilt' + s].v.toFixed(2) + ')');
+      };
+      eye(el.eyeL[i], 'L', false);
+      eye(el.eyeR[i], 'R', true);
+    }
+    const f = Math.round(t * this.FPS);
+    if (this.frameRef.current) this.frameRef.current.textContent = String(Math.min(360, f)).padStart(3, '0');
+    if (this.timeRef.current) this.timeRef.current.textContent = t.toFixed(2) + 's';
+    const r = this.rangeRef.current;
+    if (r && document.activeElement !== r) r.value = Math.min(360, f);
+  }
+
+  // ---- lifecycle ---------------------------------------------------------
+  componentDidMount() {
+    const root = this.rootRef.current;
+    if (!root) return;
+    const q = (s) => root.querySelector(s);
+    this.el = {
+      cam: q('.cam'),
+      actor: [0, 1, 2, 3].map((i) => q('[data-actor="' + i + '"]')),
+      sq: [0, 1, 2, 3].map((i) => q('[data-sq="' + i + '"]')),
+      body: [0, 1, 2, 3].map((i) => q('[data-body="' + i + '"]')),
+      eyes: [0, 1, 2, 3].map((i) => q('[data-eyes="' + i + '"]')),
+      eyeL: [0, 1, 2, 3].map((i) => q('[data-eye="' + i + 'l"]')),
+      eyeR: [0, 1, 2, 3].map((i) => q('[data-eye="' + i + 'r"]'))
+    };
+    this.reset();
+    this.buildCues();
+    this.draw();
+    this.playing = false;
+    this.last = performance.now();
+    const loop = (now) => {
+      this.raf = requestAnimationFrame(loop);
+      const dt = Math.min(0.1, (now - this.last) / 1000);
+      this.last = now;
+      if (!this.playing) return;
+      const target = Math.min(this.DUR, this.time + dt);
+      this.simTo(target);
+      this.draw();
+      if (this.time >= this.DUR - 1e-6) this.setPlaying(false);
+    };
+    this.raf = requestAnimationFrame(loop);
+    this.setPlaying(true);
+  }
+
+  componentWillUnmount() { cancelAnimationFrame(this.raf); }
+
+  setPlaying(on) {
+    this.playing = on;
+    if (this.btnRef.current) this.btnRef.current.textContent = on ? 'PAUSE' : 'PLAY';
+  }
+
+  renderVals() {
+    return {
+      rootRef: this.rootRef, rangeRef: this.rangeRef, frameRef: this.frameRef,
+      timeRef: this.timeRef, btnRef: this.btnRef,
+      toggle: () => {
+        if (this.playing) return this.setPlaying(false);
+        if (this.time >= this.DUR - 1e-6) { this.reset(); this.buildCues(); this.draw(); }
+        this.setPlaying(true);
+      },
+      scrub: (e) => {
+        this.setPlaying(false);
+        this.simTo(Math.min(this.DUR, Number(e.target.value) / this.FPS));
+        this.draw();
+      }
+    };
+  }
+}
+</script>
+</body>
+</html>

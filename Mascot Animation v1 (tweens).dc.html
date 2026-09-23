@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+<style>
+  html, body { margin: 0; padding: 0; background: #000; }
+  a { color: #e79a3f; }
+  a:hover { color: #f5f4f0; }
+  input[type="range"].scrub { -webkit-appearance: none; appearance: none; background: transparent; }
+  input[type="range"].scrub::-webkit-slider-runnable-track { height: 2px; background: #2a2a28; }
+  input[type="range"].scrub::-webkit-slider-thumb { -webkit-appearance: none; width: 12px; height: 12px; margin-top: -5px; border-radius: 50%; background: #e79a3f; }
+  input[type="range"].scrub::-moz-range-track { height: 2px; background: #2a2a28; }
+  input[type="range"].scrub::-moz-range-thumb { width: 12px; height: 12px; border: 0; border-radius: 50%; background: #e79a3f; }
+</style>
+</helmet>
+<div ref="{{ rootRef }}" style="background: #000; min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 24px; box-sizing: border-box; font-family: 'IBM Plex Mono', ui-monospace, monospace;">
+  <div style="width: 100%; max-width: 1920px; aspect-ratio: 16 / 9; background: #000; position: relative;">
+    <svg viewBox="0 0 1920 1080" width="100%" height="100%" style="display: block;">
+      <rect x="0" y="0" width="1920" height="1080" fill="#000"></rect>
+      <g class="cam">
+        <g class="mwrap">
+          <g class="msq">
+            <circle cx="0" cy="0" r="200" fill="#f5f4f0"></circle>
+            <g transform="translate(55,-48)">
+              <g class="eyes">
+                <g class="tilt">
+                  <path d="M0,0 H34 V120 H0 V104 H18 V16 H0 Z" transform="translate(-48,-60)" fill="#000"></path>
+                  <path d="M0,0 H34 V120 H0 V104 H18 V16 H0 Z" transform="translate(48,-60) scale(-1,1)" fill="#000"></path>
+                </g>
+              </g>
+            </g>
+          </g>
+        </g>
+        <g class="mwrap">
+          <g class="msq">
+            <circle cx="0" cy="0" r="200" fill="#f5f4f0" stroke="none" stroke-width="7"></circle>
+            <g transform="translate(55,-48)">
+              <g class="eyes">
+                <g class="tilt">
+                  <path d="M0,0 H34 V120 H0 V104 H18 V16 H0 Z" transform="translate(-48,-60)" fill="#000"></path>
+                  <path d="M0,0 H34 V120 H0 V104 H18 V16 H0 Z" transform="translate(48,-60) scale(-1,1)" fill="#000"></path>
+                </g>
+              </g>
+            </g>
+          </g>
+        </g>
+        <g class="mwrap">
+          <g class="msq">
+            <circle cx="0" cy="0" r="200" fill="#f5f4f0" stroke="none" stroke-width="7"></circle>
+            <g transform="translate(55,-48)">
+              <g class="eyes">
+                <g class="tilt">
+                  <path d="M0,0 H34 V120 H0 V104 H18 V16 H0 Z" transform="translate(-48,-60)" fill="#000"></path>
+                  <path d="M0,0 H34 V120 H0 V104 H18 V16 H0 Z" transform="translate(48,-60) scale(-1,1)" fill="#000"></path>
+                </g>
+              </g>
+            </g>
+          </g>
+        </g>
+        <g class="mwrap">
+          <g class="msq">
+            <circle cx="0" cy="0" r="200" fill="#f5f4f0" stroke="none" stroke-width="7"></circle>
+            <g transform="translate(55,-48)">
+              <g class="eyes">
+                <g class="tilt">
+                  <path d="M0,0 H34 V120 H0 V104 H18 V16 H0 Z" transform="translate(-48,-60)" fill="#000"></path>
+                  <path d="M0,0 H34 V120 H0 V104 H18 V16 H0 Z" transform="translate(48,-60) scale(-1,1)" fill="#000"></path>
+                </g>
+              </g>
+            </g>
+          </g>
+        </g>
+      </g>
+    </svg>
+  </div>
+  <sc-if value="{{ motionEditor }}" hint-placeholder-val="{{ true }}">
+    <div style="width: 100%; max-width: 1920px; display: flex; align-items: center; gap: 20px; padding: 14px 4px 4px; box-sizing: border-box;">
+      <button onClick="{{ toggle }}" ref="{{ btnRef }}" style="flex: none; width: 96px; padding: 9px 0; background: #111110; color: #f5f4f0; border: 1px solid #2a2a28; border-radius: 3px; font: 500 12px/1 'IBM Plex Mono', monospace; letter-spacing: 0.1em; text-transform: uppercase; cursor: pointer;" style-hover="background: #1b1b19; border-color: #4a4a46;">PLAY</button>
+      <input type="range" class="scrub" min="0" max="360" step="1" value="0" onInput="{{ scrub }}" ref="{{ rangeRef }}" style="flex: 1 1 auto; min-width: 0; height: 12px; cursor: pointer;" />
+      <div style="flex: none; display: flex; align-items: baseline; gap: 10px; font: 400 12px/1 'IBM Plex Mono', monospace; color: #8e8b84; letter-spacing: 0.08em;">
+        <span ref="{{ frameRef }}" style="color: #f5f4f0; font-variant-numeric: tabular-nums;">000</span>
+        <span>/ 360 F</span>
+        <span ref="{{ timeRef }}" style="color: #3ab3b0; font-variant-numeric: tabular-nums;">0.00s</span>
+      </div>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1920,&quot;height&quot;:1180},&quot;palette&quot;:{&quot;editor&quot;:&quot;color&quot;,&quot;default&quot;:[&quot;#f5f4f0&quot;,&quot;#e79a3f&quot;,&quot;#3ab3b0&quot;,&quot;#a58ff0&quot;,&quot;#8e8b84&quot;],&quot;tsType&quot;:&quot;string[]&quot;,&quot;options&quot;:[[&quot;#f5f4f0&quot;,&quot;#e79a3f&quot;,&quot;#3ab3b0&quot;,&quot;#a58ff0&quot;,&quot;#8e8b84&quot;],[&quot;#ffffff&quot;,&quot;#ff4d2e&quot;,&quot;#ffffff&quot;,&quot;#ffffff&quot;,&quot;#8e8b84&quot;],[&quot;#f2f0ea&quot;,&quot;#c8d94f&quot;,&quot;#4f7de0&quot;,&quot;#e85b9a&quot;,&quot;#7c7a73&quot;]]},&quot;eyeTilt&quot;:{&quot;editor&quot;:&quot;range&quot;,&quot;default&quot;:11,&quot;min&quot;:0,&quot;max&quot;:30,&quot;step&quot;:1,&quot;unit&quot;:&quot;deg&quot;,&quot;tsType&quot;:&quot;number&quot;,&quot;section&quot;:&quot;Mascot&quot;},&quot;sway&quot;:{&quot;editor&quot;:&quot;range&quot;,&quot;default&quot;:1.4,&quot;min&quot;:0,&quot;max&quot;:2.5,&quot;step&quot;:0.1,&quot;tsType&quot;:&quot;number&quot;,&quot;section&quot;:&quot;Motion&quot;},&quot;motionEditor&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;Motion&quot;}}">
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.rootRef = React.createRef();
+    this.rangeRef = React.createRef();
+    this.frameRef = React.createRef();
+    this.timeRef = React.createRef();
+    this.btnRef = React.createRef();
+    this.FPS = 30;
+    this.DUR = 12;
+  }
+
+  componentDidMount() {
+    const start = () => {
+      if (!window.gsap) return setTimeout(start, 60);
+      this.build();
+    };
+    start();
+  }
+
+  componentWillUnmount() {
+    if (this.tl) this.tl.kill();
+    if (this.tick) window.gsap.ticker.remove(this.tick);
+  }
+
+  build() {
+    const root = this.rootRef.current;
+    if (!root) return;
+    const gsap = window.gsap;
+    const pal = this.props.palette || ['#f5f4f0', '#e79a3f', '#3ab3b0', '#a58ff0', '#8e8b84'];
+    const tilt = this.props.eyeTilt ?? 11;
+    const swayK = this.props.sway ?? 1.4;
+
+    const cam = root.querySelector('.cam');
+    const wraps = [...root.querySelectorAll('.mwrap')];
+    const sqs = [...root.querySelectorAll('.msq')];
+    const eyes = [...root.querySelectorAll('.eyes')];
+    const tilts = [...root.querySelectorAll('.tilt')];
+    const bodies = [...root.querySelectorAll('.msq circle')];
+
+    bodies.forEach((c, i) => {
+      c.setAttribute('fill', (i > 0 ? pal[i] : pal[0]) || pal[0]);
+      c.setAttribute('stroke', 'none');
+    });
+    gsap.set(tilts, { rotation: tilt, svgOrigin: '0 0' });
+    gsap.set(cam, { svgOrigin: '960 540' });
+    sqs.forEach((s, i) => gsap.set(s, { svgOrigin: '0 200' }));
+    eyes.forEach((e) => gsap.set(e, { svgOrigin: '0 0' }));
+
+    // local stack positions: hero at base, others above
+    const baseY = 540;
+    const stackY = (i) => baseY - 400 * i;
+    const rowX = (i) => 960 + (i - 1.5) * 1000;
+
+    const tl = gsap.timeline({ paused: true, onComplete: () => this.setPlaying(false) });
+    this.tl = tl;
+
+    tl.set(cam, { scale: 1, x: 0, y: 0 });
+    wraps.forEach((w, i) => tl.set(w, { x: 960, y: stackY(i), rotation: 0, svgOrigin: '0 200' }));
+    tl.set(sqs, { scaleX: 1, scaleY: 1 });
+    tl.set(eyes, { scaleY: 1, x: 0 });
+
+    const blink = (el, t) => {
+      tl.to(el, { scaleY: 0.1, duration: 0.08, ease: 'power2.in' }, t)
+        .to(el, { scaleY: 1, duration: 0.1, ease: 'power2.out' }, t + 0.12);
+    };
+    const breathe = (el, t, dur) => {
+      tl.to(el, { scaleY: 1.02, duration: dur / 2, ease: 'sine.inOut' }, t)
+        .to(el, { scaleY: 1, duration: dur / 2, ease: 'sine.inOut' }, t + dur / 2);
+    };
+    const land = (i, t) => {
+      tl.to(sqs[i], { scaleX: 1.18, scaleY: 0.82, duration: 0.08, ease: 'power2.out' }, t)
+        .to(sqs[i], { scaleX: 1, scaleY: 1, duration: 0.45, ease: 'elastic.out(1, 0.45)' }, t + 0.08);
+      for (let j = 0; j < i; j++) {
+        tl.to(sqs[j], { scaleY: 0.97, duration: 0.06, ease: 'power2.out' }, t)
+          .to(sqs[j], { scaleY: 1, duration: 0.42, ease: 'elastic.out(1, 0.5)' }, t + 0.06);
+      }
+    };
+
+    // 0.0 - 1.4  idle
+    tl.to(sqs[0], { scaleY: 1.02, duration: 1.4, ease: 'sine.inOut' }, 0);
+    blink(eyes[0], 0.9);
+    tl.to(sqs[0], { scaleY: 1, duration: 0.28, ease: 'sine.inOut' }, 1.38);
+
+    // 1.4 - 2.8  drop in and stack
+    for (let i = 1; i <= 3; i++) {
+      const t = 1.4 + (i - 1) * 0.22;
+      tl.fromTo(wraps[i], { y: stackY(i) - 1500 }, { y: stackY(i), duration: 0.35, ease: 'power2.in' }, t);
+      tl.fromTo(sqs[i], { scaleX: 0.88, scaleY: 1.2 }, { scaleX: 1, scaleY: 1, duration: 0.22, ease: 'sine.in' }, t + 0.13);
+      land(i, t + 0.35);
+    }
+
+    // 2.8 - 4.9  camera pulls back, tower sways
+    tl.to(cam, { scale: 0.46, y: 276, duration: 0.9, ease: 'power3.inOut' }, 2.8)
+      .to(cam, { scale: 0.5, y: 300, duration: 0.5, ease: 'power2.out' }, 3.7);
+    for (let i = 0; i < 4; i++) {
+      const t = 3.7 + i * 0.06;
+      tl.to(wraps[i], { rotation: -4 * swayK, duration: 0.3, ease: 'power2.out' }, t)
+        .to(wraps[i], { rotation: 3 * swayK, duration: 0.3, ease: 'sine.inOut' }, t + 0.3)
+        .to(wraps[i], { rotation: 0, duration: 1.2, ease: 'elastic.out(1, 0.4)' }, t + 0.6);
+    }
+
+    // 4.9 - 5.9  hold beat: breathing + sequential blinks
+    sqs.forEach((s, i) => breathe(s, 4.9, 1.0));
+    eyes.forEach((e, i) => blink(e, 5.05 + i * 0.13));
+
+    // 5.9 - 7.6  tower hops apart into a row
+    tl.to(cam, { y: 0, duration: 0.55, ease: 'power3.inOut' }, 5.9);
+    for (let i = 0; i < 4; i++) {
+      const t = 6.05 + i * 0.12;
+      tl.to(sqs[i], { scaleX: 0.86, scaleY: 1.22, duration: 0.14, ease: 'power2.out' }, t);
+      tl.to(wraps[i], { x: rowX(i), duration: 0.62, ease: 'power2.inOut' }, t);
+      tl.to(wraps[i], { y: baseY - 520, duration: 0.26, ease: 'power2.out' }, t)
+        .to(wraps[i], { y: baseY, duration: 0.36, ease: 'power2.in' }, t + 0.26);
+      land(i, t + 0.62);
+    }
+
+    // 7.6 - 8.6  hold: look around, synced blink
+    tl.to(eyes, { x: -26, duration: 0.5, ease: 'back.out(2.2)', stagger: 0.04 }, 7.7);
+    tl.to(eyes, { x: 0, duration: 0.55, ease: 'back.out(2)', stagger: 0.04 }, 8.3);
+    sqs.forEach((s) => breathe(s, 7.6, 1.0));
+    eyes.forEach((e) => blink(e, 8.05));
+
+    // 8.6 - 10.2  crew exits, camera pushes in on the hero
+    for (let i = 1; i <= 3; i++) {
+      const t = 8.7 + (i - 1) * 0.1;
+      tl.to(sqs[i], { scaleX: 0.8, scaleY: 1.3, duration: 0.12, ease: 'power2.out' }, t)
+        .to(wraps[i], { y: baseY - 1700, duration: 0.5, ease: 'power3.in' }, t + 0.1)
+        .to(wraps[i], { x: rowX(i) + (i - 2) * 260, duration: 0.5, ease: 'power1.in' }, t + 0.1);
+    }
+    tl.to(cam, { scale: 1, x: 1500, y: 0, duration: 1.1, ease: 'power3.inOut' }, 9.0);
+    tl.to(cam, { scale: 0.52, duration: 0.18, ease: 'sine.inOut' }, 8.82);
+    tl.to(sqs[0], { scaleX: 1.1, scaleY: 0.9, duration: 0.14, ease: 'power2.out' }, 10.05)
+      .to(sqs[0], { scaleX: 1, scaleY: 1, duration: 0.5, ease: 'elastic.out(1, 0.45)' }, 10.19);
+
+    // 10.2 - 12.0  settle and hold
+    tl.to(tilts[0], { rotation: tilt + 5, duration: 0.5, ease: 'back.out(2.4)' }, 10.3);
+    tl.to(tilts[0], { rotation: tilt, duration: 0.7, ease: 'elastic.out(1, 0.5)' }, 10.9);
+    breathe(sqs[0], 10.3, 1.4);
+    blink(eyes[0], 10.7);
+    blink(eyes[0], 11.5);
+    tl.to({}, { duration: 0.01 }, this.DUR - 0.01);
+
+    this.tick = () => this.sync();
+    gsap.ticker.add(this.tick);
+    this.sync();
+    tl.play();
+    this.setPlaying(true);
+  }
+
+  setPlaying(on) {
+    this.playing = on;
+    if (this.btnRef.current) this.btnRef.current.textContent = on ? 'PAUSE' : 'PLAY';
+  }
+
+  sync() {
+    if (!this.tl) return;
+    const t = this.tl.time();
+    const f = Math.round(t * this.FPS);
+    if (this.frameRef.current) this.frameRef.current.textContent = String(f).padStart(3, '0');
+    if (this.timeRef.current) this.timeRef.current.textContent = t.toFixed(2) + 's';
+    const r = this.rangeRef.current;
+    if (r && document.activeElement !== r) r.value = f;
+  }
+
+  renderVals() {
+    return {
+      motionEditor: this.props.motionEditor ?? true,
+      rootRef: this.rootRef,
+      rangeRef: this.rangeRef,
+      frameRef: this.frameRef,
+      timeRef: this.timeRef,
+      btnRef: this.btnRef,
+      toggle: () => {
+        if (!this.tl) return;
+        if (this.playing) { this.tl.pause(); this.setPlaying(false); }
+        else {
+          if (this.tl.time() >= this.DUR - 0.02) this.tl.time(0);
+          this.tl.play(); this.setPlaying(true);
+        }
+      },
+      scrub: (e) => {
+        if (!this.tl) return;
+        this.tl.pause();
+        this.setPlaying(false);
+        this.tl.time(Number(e.target.value) / this.FPS);
+        this.sync();
+      }
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Interactive mascot state machine and motion playground.">
+<meta name="theme-color" content="#000000">
+<title>Mascot State Machine</title>
+<link rel="icon" href="./favicon.svg" type="image/svg+xml">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  html, body { margin: 0; padding: 0; background: #000; }
+  a { color: #e79a3f; }
+  a:hover { color: #f5f4f0; }
+  input[type="range"].p { -webkit-appearance: none; appearance: none; background: transparent; height: 10px; }
+  input[type="range"].p::-webkit-slider-runnable-track { height: 1px; background: #33332f; }
+  input[type="range"].p::-webkit-slider-thumb { -webkit-appearance: none; width: 9px; height: 9px; margin-top: -4px; border-radius: 50%; background: #e79a3f; }
+  input[type="range"].p::-moz-range-track { height: 1px; background: #33332f; }
+  input[type="range"].p::-moz-range-thumb { width: 9px; height: 9px; border: 0; border-radius: 50%; background: #e79a3f; }
+</style>
+</helmet>
+<div ref="{{ rootRef }}" style="background: #000; min-height: 100vh; display: flex; flex-direction: column; align-items: center; gap: 0; padding: 0; box-sizing: border-box; font-family: 'IBM Plex Mono', ui-monospace, monospace;">
+  <div style="width: 100%; display: flex; align-items: stretch; gap: 0;">
+    <div style="flex: 1 1 auto; min-width: 0; background: #000;">
+      <svg viewBox="0 0 1920 1080" width="100%" height="100%" style="display: block; aspect-ratio: 16 / 9;">
+        <rect x="0" y="0" width="1920" height="1080" fill="#000"></rect>
+        <g class="cam" transform="translate(960,540)">
+          <g class="trail" fill="#f5f4f0">
+            <path data-tr="0" d="" opacity="0"></path>
+            <path data-tr="1" d="" opacity="0"></path>
+            <path data-tr="2" d="" opacity="0"></path>
+            <path data-tr="3" d="" opacity="0"></path>
+            <path data-tr="4" d="" opacity="0"></path>
+          </g>
+          <g class="blobs" fill="#f5f4f0">
+            <path data-blob="0" d=""></path>
+            <path data-blob="1" d=""></path>
+            <path data-blob="2" d=""></path>
+          </g>
+          <g data-eyes="wrap">
+            <path data-eye="l" d="" fill="#000"></path>
+            <path data-eye="r" d="" fill="#000"></path>
+          </g>
+        </g>
+      </svg>
+    </div>
+    <sc-if value="{{ showPanel }}" hint-placeholder-val="{{ true }}">
+      <div style="flex: 0 0 300px; background: #0b0b0a; border-left: 1px solid #1e1e1c; padding: 16px 16px 24px; box-sizing: border-box; display: flex; flex-direction: column; gap: 16px; color: #cfccc4; font-size: 11px; max-height: 100vh; overflow-y: auto;">
+        <div style="display: flex; flex-direction: column; gap: 8px;">
+          <div style="color: #6e6b64; letter-spacing: 0.14em; text-transform: uppercase; font-size: 9px;">State</div>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px;">
+            <sc-for list="{{ states }}" as="s" hint-placeholder-count="5">
+              <button onClick="{{ s.fire }}" data-statebtn="{{ s.id }}" style="padding: 8px 6px; background: #141412; color: #cfccc4; border: 1px solid #262622; border-radius: 3px; font: 500 10px/1 'IBM Plex Mono', monospace; letter-spacing: 0.1em; text-transform: uppercase; cursor: pointer;" style-hover="border-color: #5a5a54; color: #f5f4f0;">{{ s.id }}</button>
+            </sc-for>
+          </div>
+          <div style="display: flex; justify-content: space-between; align-items: baseline; color: #6e6b64;">
+            <span data-ro="phase" style="color: #3ab3b0;">idle</span>
+            <span data-ro="fps" style="color: #44423c;">–</span>
+          </div>
+          <div style="color: #6e6b64; letter-spacing: 0.14em; text-transform: uppercase; font-size: 9px; margin-top: 4px;">Expression</div>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px;">
+            <sc-for list="{{ expressions }}" as="x" hint-placeholder-count="7">
+              <button onClick="{{ x.fire }}" style="padding: 8px 6px; background: #141412; color: #cfccc4; border: 1px solid #262622; border-radius: 3px; font: 500 10px/1 'IBM Plex Mono', monospace; letter-spacing: 0.1em; text-transform: uppercase; cursor: pointer;" style-hover="border-color: #5a5a54; color: #f5f4f0;">{{ x.id }}</button>
+            </sc-for>
+          </div>
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: 10px;">
+          <div style="color: #6e6b64; letter-spacing: 0.14em; text-transform: uppercase; font-size: 9px;">Shape params</div>
+          <sc-for list="{{ shapeParams }}" as="p" hint-placeholder-count="8">
+            <div style="display: flex; flex-direction: column; gap: 3px;">
+              <div style="display: flex; justify-content: space-between; align-items: baseline;">
+                <span style="color: #8e8b84;">{{ p.label }}</span>
+                <span style="display: flex; gap: 8px; font-variant-numeric: tabular-nums;"><span data-live="{{ p.id }}" style="color: #f5f4f0;">0</span><span data-tgt="{{ p.id }}" style="color: #6e6b64;">0</span></span>
+              </div>
+              <input type="range" class="p" min="{{ p.min }}" max="{{ p.max }}" step="{{ p.step }}" defaultValue="{{ p.value }}" onInput="{{ p.onInput }}" data-slider="{{ p.id }}" style="width: 100%;" />
+            </div>
+          </sc-for>
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: 10px;">
+          <div style="color: #6e6b64; letter-spacing: 0.14em; text-transform: uppercase; font-size: 9px;">Eye params</div>
+          <sc-for list="{{ eyeParams }}" as="p" hint-placeholder-count="6">
+            <div style="display: flex; flex-direction: column; gap: 3px;">
+              <div style="display: flex; justify-content: space-between; align-items: baseline;">
+                <span style="color: #8e8b84;">{{ p.label }}</span>
+                <span style="display: flex; gap: 8px; font-variant-numeric: tabular-nums;"><span data-live="{{ p.id }}" style="color: #f5f4f0;">0</span><span data-tgt="{{ p.id }}" style="color: #6e6b64;">0</span></span>
+              </div>
+              <input type="range" class="p" min="{{ p.min }}" max="{{ p.max }}" step="{{ p.step }}" defaultValue="{{ p.value }}" onInput="{{ p.onInput }}" data-slider="{{ p.id }}" style="width: 100%;" />
+            </div>
+          </sc-for>
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: 10px;">
+          <div style="color: #6e6b64; letter-spacing: 0.14em; text-transform: uppercase; font-size: 9px;">Springs</div>
+          <sc-for list="{{ springParams }}" as="p" hint-placeholder-count="5">
+            <div style="display: flex; flex-direction: column; gap: 3px;">
+              <div style="display: flex; justify-content: space-between; align-items: baseline;">
+                <span style="color: #8e8b84;">{{ p.label }}</span>
+                <span data-tgt="{{ p.id }}" style="color: #e79a3f; font-variant-numeric: tabular-nums;">0</span>
+              </div>
+              <input type="range" class="p" min="{{ p.min }}" max="{{ p.max }}" step="{{ p.step }}" defaultValue="{{ p.value }}" onInput="{{ p.onInput }}" data-slider="{{ p.id }}" style="width: 100%;" />
+            </div>
+          </sc-for>
+        </div>
+
+        <button onClick="{{ reset }}" style="padding: 9px 6px; background: #141412; color: #8e8b84; border: 1px solid #262622; border-radius: 3px; font: 500 10px/1 'IBM Plex Mono', monospace; letter-spacing: 0.1em; text-transform: uppercase; cursor: pointer;" style-hover="border-color: #5a5a54; color: #f5f4f0;">Reset to state</button>
+      </div>
+    </sc-if>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1920,&quot;height&quot;:1080},&quot;showPanel&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;Debug&quot;},&quot;anticipation&quot;:{&quot;editor&quot;:&quot;range&quot;,&quot;default&quot;:105,&quot;min&quot;:0,&quot;max&quot;:260,&quot;step&quot;:5,&quot;unit&quot;:&quot;ms&quot;,&quot;tsType&quot;:&quot;number&quot;,&quot;section&quot;:&quot;Motion&quot;}}">
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.rootRef = React.createRef();
+    this.S = 200; // outline samples
+
+    // every animated quantity is a spring: v (live), t (target), vel
+    const P = (t, k, d, g) => ({ v: t, t, vel: 0, k, d, m: 1, g });
+    this.P = {
+      sides:     P(64, 180, 20, 's'),
+      radius:    P(200, 220, 21, 's'),
+      corner:    P(0.55, 200, 19, 's'),
+      squashX:   P(1, 240, 18, 's'),
+      squashY:   P(1, 230, 20, 's'),
+      rotation:  P(0, 190, 22, 's'),
+      scale:     P(1, 250, 19, 's'),
+      split0:    P(0, 210, 20, 's'),
+      split1:    P(0, 205, 20, 's'),
+      split2:    P(0, 215, 20, 's'),
+      posX:      P(0, 200, 24, 's'),
+      posY:      P(0, 200, 24, 's'),
+      spineL:    P(25.5, 260, 28, 'e'),
+      spineR:    P(25.5, 256, 28, 'e'),
+      armL:      P(13.5, 250, 26, 'e'),
+      armR:      P(13.5, 246, 26, 'e'),
+      tiltL:     P(12, 190, 20, 'e'),
+      tiltR:     P(12, 186, 20, 'e'),
+      weightL:   P(11, 230, 24, 'e'),
+      weightR:   P(11, 226, 24, 'e'),
+      gap:       P(39, 240, 25, 'e'),
+      eyeScale:  P(2.2, 240, 26, 'e'),
+      eyeX:      P(69, 250, 26, 'e'),
+      eyeY:      P(-69, 250, 26, 'e')
+    };
+    this.base = {};
+    for (const k in this.P) this.base[k] = { k: this.P[k].k, d: this.P[k].d };
+
+    this.gains = { sK: 1, sD: 1, eK: 1, eD: 1 };
+    this.anticMs = this.props.anticipation ?? 105;
+    this.state = { active: 'idle' };
+    this.phase = 'hold';
+    this.clock = 0;
+    this.exitT = -1;
+    this.hist = [];
+  }
+
+  // ---- state table -------------------------------------------------------
+  targetsFor(name) {
+    const T = {
+      idle:     { sides: 64, radius: 200, corner: 0.55, squashX: 1, squashY: 1, rotation: 0, scale: 1, split0: 0, split1: 0, split2: 0, posX: 0, posY: 0, eyeX: 69, eyeY: -69, expr: 'neutral' },
+      thinking: { sides: 64, radius: 200, corner: 1, squashX: 1, squashY: 1, rotation: 0, scale: 1, split0: 1, split1: 1, split2: 1, posX: 0, posY: 0, eyeX: 52, eyeY: -62, expr: 'dot' },
+      alert:    { sides: 3, radius: 216, corner: 0.42, squashX: 1, squashY: 1.04, rotation: 0, scale: 1.05, split0: 0, split1: 0, split2: 0, posX: 0, posY: -18, eyeX: 56, eyeY: -60, expr: 'alert' },
+      speaking: { sides: 64, radius: 200, corner: 0.55, squashX: 1.02, squashY: 0.98, rotation: 0, scale: 1, split0: 0, split1: 0, split2: 0, posX: 0, posY: 0, eyeX: 69, eyeY: -69, expr: 'focused' },
+      exiting:  { sides: 64, radius: 8, corner: 1, squashX: 1, squashY: 1, rotation: 0, scale: 0.92, split0: 0, split1: 0, split2: 0, posX: 0, posY: 0, eyeX: 52, eyeY: -56, expr: 'dot' }
+    };
+    return T[name] || T.idle;
+  }
+
+  // per-eye expression targets, in the parameter's own units
+  exprFor(name) {
+    const E = {
+      neutral: { spine: 25.5, arm: 13.5, tilt: 12, weight: 11 },
+      alert:   { spine: 25.5, arm: 13.5, tilt: 0, weight: 14.3 },
+      focused: { spine: 23, arm: 17, tilt: 17, weight: 11 },
+      worried: { spine: 20.4, arm: 13.5, tilt: -10, weight: 11 },
+      dot:     { spine: 11, arm: 11, tilt: 0, weight: 11 }
+    };
+    return E[name] || E.neutral;
+  }
+
+  setExpr(name, sides) {
+    const e = this.exprFor(name);
+    this.expr = name;
+    (sides || ['L', 'R']).forEach((s) => {
+      this.P['spine' + s].t = e.spine;
+      this.P['arm' + s].t = e.arm;
+      this.P['tilt' + s].t = e.tilt;
+      this.P['weight' + s].t = e.weight;
+    });
+    this.P.gap.t = name === 'alert' ? 45 : 39;
+    this.syncSliders();
+  }
+
+  // phase 1: notch closes to a slit (s -> w). phase 2: s and w shrink together
+  // into a square-ended bar. reopen overshoots s to 24 before settling.
+  blink(sides) {
+    const ss = sides || ['L', 'R'];
+    [this._bt1, this._bt2, this._bt3].forEach(clearTimeout);
+    const fast = (p, k, d) => { this.base[p].k = k; this.base[p].d = d; };
+    const e = this.exprFor(this.expr);
+    ss.forEach((s) => {
+      fast('spine' + s, 2100, 92);
+      this.P['spine' + s].t = this.P['weight' + s].t;
+    });
+    this._bt1 = setTimeout(() => ss.forEach((s) => {   // phase 2
+      fast('spine' + s, 3400, 118); fast('weight' + s, 3400, 118);
+      this.P['spine' + s].t = 5; this.P['weight' + s].t = 5;
+    }), 70);
+    this._bt2 = setTimeout(() => ss.forEach((s) => {   // reopen, overshoot
+      fast('spine' + s, 1100, 46); fast('weight' + s, 1300, 72);
+      this.P['spine' + s].t = e.spine * 1.09; this.P['weight' + s].t = e.weight;
+    }), 110);
+    this._bt3 = setTimeout(() => ss.forEach((s) => {   // settle, springs handed back
+      fast('spine' + s, s === 'L' ? 260 : 256, 28);
+      fast('weight' + s, s === 'L' ? 230 : 226, 24);
+      this.P['spine' + s].t = e.spine;
+    }), 220);
+  }
+
+  wink() {
+    this.blink(['L']);
+    this.P.tiltR.t = 18;
+    this.P.armR.t = 17;
+    this.P.weightR.t = 13;
+    setTimeout(() => this.setExpr(this.expr), 620);
+  }
+
+  // jump: crouch, stretch off the ground, neutral at apex, squash on landing.
+  // every beat is a target change — the springs do the interpolation.
+  jump() {
+    if (this._jumping) return;
+    this._jumping = true;
+    const P = this.P, B = this.base, e = this.exprFor(this.expr);
+    const sp = (k, kk, dd) => { B[k].k = kk; B[k].d = dd; };
+    this._jt && this._jt.forEach(clearTimeout);
+
+    sp('posY', 900, 55); sp('squashX', 900, 52); sp('squashY', 900, 52);
+    P.squashX.t = 1.14; P.squashY.t = 0.82; P.posY.t = 48;
+    P.spineL.t = P.spineR.t = e.spine * 0.55;
+
+    this._jt = [
+      setTimeout(() => {                              // launch — stretch, eyes wide
+        sp('posY', 250, 12); sp('squashX', 420, 26); sp('squashY', 420, 26);
+        P.posY.t = -430; P.squashX.t = 0.86; P.squashY.t = 1.24;
+        P.spineL.t = P.spineR.t = e.spine * 1.16;
+      }, 120),
+      setTimeout(() => { P.squashX.t = 1; P.squashY.t = 1; }, 330),   // apex
+      setTimeout(() => {                              // fall — accelerating, thinning
+        sp('posY', 560, 31); P.posY.t = 0;
+        P.squashX.t = 0.92; P.squashY.t = 1.12;
+        P.spineL.t = P.spineR.t = e.spine;
+      }, 500),
+      setTimeout(() => {                              // impact
+        sp('squashX', 900, 40); sp('squashY', 900, 40);
+        P.squashX.t = 1.2; P.squashY.t = 0.8;
+        this.blink();
+      }, 730),
+      setTimeout(() => {                              // settle, springs handed back
+        sp('squashX', 240, 18); sp('squashY', 230, 20); sp('posY', 200, 24);
+        const T = this.targetsFor(this.state.active);
+        P.squashX.t = T.squashX; P.squashY.t = T.squashY; P.posY.t = T.posY;
+        this._jumping = false;
+      }, 810)
+    ];
+  }
+
+  eyePath(s, a, w, mirror) {
+    const m = mirror ? -1 : 1;
+    const v = [[-a, -s], [w, -s], [w, s], [-a, s], [-a, s - w], [0, s - w], [0, -s + w], [-a, -s + w]];
+    return 'M' + v.map(([x, y]) => (x * m).toFixed(1) + ' ' + y.toFixed(1)).join('L') + 'Z';
+  }
+
+  go(name) {
+    if (this.phase === 'antic') return;
+    // anticipation: compress toward centroid, round off, shut the eyes
+    this.phase = 'antic';
+    this.setState({ active: name });
+    const P = this.P;
+    P.scale.t = 0.88;
+    P.corner.t = Math.min(1, P.corner.v * 1.15);
+    this.blink();
+    P.squashX.t = 1.04;
+    P.squashY.t = 0.96;
+    this.pending = name;
+    clearTimeout(this._at);
+    this.splitTimers && this.splitTimers.forEach(clearTimeout);
+    this.base.posX.k = 200; this.base.posX.d = 24;
+    this._at = setTimeout(() => {
+      const T = this.targetsFor(name);
+      for (const k in T) if (this.P[k] && !/^split/.test(k)) this.P[k].t = T[k];
+      this.setSplit(T.split0, name === 'thinking' ? 80 : 60);
+      setTimeout(() => this.setExpr(T.expr), 60);
+      this.phase = name;
+      this.clock = 0;
+      this.exitT = name === 'exiting' ? 0 : -1;
+      this.sliders && this.syncSliders();
+    }, this.anticMs);
+  }
+
+  setSplit(v, ms) {
+    this.splitTimers && this.splitTimers.forEach(clearTimeout);
+    // entering: dot 0 first; recombining: reverse, so the tail folds back in last
+    const order = v > (this.P.split0.t + this.P.split1.t + this.P.split2.t) / 3 ? [0, 1, 2] : [2, 1, 0];
+    this.splitTimers = order.map((i, n) =>
+      setTimeout(() => { this.P['split' + i].t = v; this.syncSliders(); }, n * ms)
+    );
+  }
+
+  // ---- lifecycle ---------------------------------------------------------
+  componentDidMount() {
+    const root = this.rootRef.current;
+    if (!root) return;
+    this.el = {
+      blobs: [0, 1, 2].map((i) => root.querySelector('[data-blob="' + i + '"]')),
+      trail: [0, 1, 2, 3, 4].map((i) => root.querySelector('[data-tr="' + i + '"]')),
+      cam: root.querySelector('.cam'),
+      eyeWrap: root.querySelector('[data-eyes="wrap"]'),
+      eyeL: root.querySelector('[data-eye="l"]'),
+      eyeR: root.querySelector('[data-eye="r"]'),
+      phase: root.querySelector('[data-ro="phase"]'),
+      fps: root.querySelector('[data-ro="fps"]')
+    };
+    this.expr = 'neutral';
+    this.sliders = root;
+    this.syncSliders();
+    this.last = performance.now();
+    this.acc = 0;
+    this.frames = 0;
+    this.fpsT = 0;
+    const loop = (now) => {
+      this.raf = requestAnimationFrame(loop);
+      let dt = Math.min(0.05, (now - this.last) / 1000);
+      this.last = now;
+      this.step(dt);
+      this.draw(dt);
+      this.frames++;
+      this.fpsT += dt;
+      if (this.fpsT > 0.5) {
+        if (this.el.fps) this.el.fps.textContent = Math.round(this.frames / this.fpsT) + ' fps';
+        this.frames = 0; this.fpsT = 0;
+      }
+    };
+    this.raf = requestAnimationFrame(loop);
+  }
+
+  componentWillUnmount() {
+    cancelAnimationFrame(this.raf);
+    clearTimeout(this._at);
+  }
+
+  // ---- integration -------------------------------------------------------
+  step(dt) {
+    this.clock += dt;
+    const g = this.gains;
+    const n = Math.max(1, Math.ceil(dt / (1 / 240)));
+    const h = dt / n;
+    for (const key in this.P) {
+      const p = this.P[key];
+      const k = this.base[key].k * (p.g === 'e' ? g.eK : g.sK);
+      const d = this.base[key].d * (p.g === 'e' ? g.eD : g.sD);
+      for (let i = 0; i < n; i++) {
+        const a = (-k * (p.v - p.t) - d * p.vel) / p.m;
+        p.vel += a * h;
+        p.v += p.vel * h;
+      }
+    }
+    if (this.exitT >= 0) {
+      this.exitT += dt;
+      if (this.exitT > 0.22 && this.P.posX.t > -1400) {
+        this.P.posX.t = -1560; this.P.posY.t = -120;
+        this.base.posX.k = 120; this.base.posX.d = 12;
+      }
+    }
+  }
+
+  // ---- shape model -------------------------------------------------------
+  polyR(phi, n, R) {
+    const seg = (Math.PI * 2) / n;
+    let a = ((phi % seg) + seg) % seg - seg / 2;
+    return (R * Math.cos(seg / 2)) / Math.cos(a);
+  }
+
+  body(sides, radius, corner, sqx, sqy, rot) {
+    const S = this.S, r = new Array(S);
+    const n = Math.max(3, sides);
+    const nf = Math.max(3, Math.floor(n)), nc = Math.max(3, Math.ceil(n)), f = n - nf;
+    for (let j = 0; j < S; j++) {
+      const phi = (j / S) * Math.PI * 2;
+      const a = this.polyR(phi, nf, radius);
+      const b = nc === nf ? a : this.polyR(phi, nc, radius);
+      r[j] = a + (b - a) * f;
+    }
+    // corner rounding: circular blur whose window is a fixed fraction of one side
+    const w = Math.max(0, Math.round(corner * (S / n) * 0.5));
+    if (w > 0) {
+      for (let pass = 0; pass < 2; pass++) {
+        const src = r.slice();
+        for (let j = 0; j < S; j++) {
+          let s = 0;
+          for (let o = -w; o <= w; o++) s += src[(j + o + S * 2) % S];
+          r[j] = s / (2 * w + 1);
+        }
+      }
+      let mx = 0;
+      for (let j = 0; j < S; j++) if (r[j] > mx) mx = r[j];
+      const f2 = mx > 0 ? radius / mx : 1;
+      for (let j = 0; j < S; j++) r[j] *= f2;
+    }
+    const cs = Math.cos((rot * Math.PI) / 180), sn = Math.sin((rot * Math.PI) / 180);
+    let d = '';
+    for (let j = 0; j < S; j++) {
+      const phi = (j / S) * Math.PI * 2;
+      const x0 = r[j] * Math.cos(phi) * sqx, y0 = r[j] * Math.sin(phi) * sqy;
+      const x = x0 * cs - y0 * sn, y = x0 * sn + y0 * cs;
+      d += (j ? 'L' : 'M') + x.toFixed(1) + ' ' + y.toFixed(1);
+    }
+    return d + 'Z';
+  }
+
+  // ---- render ------------------------------------------------------------
+  draw(dt) {
+    const P = this.P, t = this.clock, ph = this.phase;
+
+    // modulators ride on top of the spring values; they fade with the params
+    let breatheY = 1, radMul = 1, rotAdd = 0;
+    const settled = 1 - Math.min(1, Math.abs(P.scale.v - P.scale.t) * 6);
+    if (ph === 'idle' || ph === 'hold') breatheY = 1 + 0.0125 * (1 - Math.cos((t / 2.4) * Math.PI * 2)) * settled;
+    if (ph === 'speaking') radMul = 1 + 0.02 * Math.sin(t * 7 * Math.PI * 2);
+    if (ph === 'alert') rotAdd = 6 * Math.exp(-t / 0.45) * Math.sin((t / 0.35) * Math.PI * 2);
+
+    const sides = P.sides.v, corner = Math.min(1.2, P.corner.v);
+    const splits = [P.split0.v, P.split1.v, P.split2.v];
+    const cx = 960 + P.posX.v, cy = 540 + P.posY.v;
+
+    this.el.cam.setAttribute('transform', 'translate(' + cx.toFixed(1) + ',' + cy.toFixed(1) + ') scale(' + P.scale.v.toFixed(3) + ')');
+
+    for (let i = 0; i < 3; i++) {
+      const sp = Math.max(0, splits[i]);
+      const rad = P.radius.v * radMul * (1 - 0.66 * sp);
+      const dx = (i - 1) * 250 * sp;
+      const dy = sp * 22 * Math.sin((t / 1.05) * Math.PI * 2 + i * 2.094);
+      const d = this.body(sides, Math.max(2, rad), corner, P.squashX.v, P.squashY.v * breatheY, P.rotation.v + rotAdd);
+      const b = this.el.blobs[i];
+      b.setAttribute('d', d);
+      b.setAttribute('transform', 'translate(' + dx.toFixed(1) + ',' + dy.toFixed(1) + ')');
+      if (i === 0) this.blob0 = { d: d, dx: dx, dy: dy };
+    }
+
+    // trailing path: lagged ghosts of blob 0, visible only when it is moving fast
+    const speed = Math.hypot(P.posX.vel, P.posY.vel);
+    this.hist.unshift({ d: this.blob0.d, x: P.posX.v, y: P.posY.v, s: P.scale.v });
+    if (this.hist.length > 26) this.hist.pop();
+    const vis = Math.min(1, speed / 400);
+    for (let i = 0; i < 5; i++) {
+      const h = this.hist[Math.min(this.hist.length - 1, 3 + i * 4)];
+      const g = this.el.trail[i];
+      g.setAttribute('opacity', (vis * 0.2 * (1 - i / 5)).toFixed(3));
+      if (vis > 0.01 && h) {
+        g.setAttribute('d', h.d);
+        g.setAttribute('transform', 'translate(' + (h.x - P.posX.v).toFixed(1) + ',' + (h.y - P.posY.v).toFixed(1) + ')');
+      }
+    }
+
+    // eyes
+    const sp0 = Math.max(0, Math.min(1, splits[0]));
+    const es = P.eyeScale.v, half = P.gap.v / 2;
+    this.el.eyeWrap.setAttribute('transform', 'translate(' + P.eyeX.v.toFixed(1) + ',' + P.eyeY.v.toFixed(1) + ') scale(' + es.toFixed(3) + ')');
+    const shrink = Math.max(0, Math.min(1, (P.radius.v - 20) / 60));
+    this.el.eyeWrap.setAttribute('opacity', (Math.max(0, 1 - sp0) * shrink).toFixed(3));
+    const eye = (el, s, mirror) => {
+      const wv = Math.max(0.5, P['weight' + s].v);
+      el.setAttribute('d', this.eyePath(Math.max(wv, P['spine' + s].v), Math.max(0, P['arm' + s].v), wv, mirror));
+      el.setAttribute('transform', 'translate(' + ((mirror ? half : -half)).toFixed(1) + ',0) skewX(' + P['tilt' + s].v.toFixed(2) + ')');
+    };
+    eye(this.el.eyeL, 'L', false);
+    eye(this.el.eyeR, 'R', true);
+
+    if (this.el.phase) this.el.phase.textContent = (this.phase === 'antic' ? 'antic → ' + this.pending : this.phase);
+    this.updateReadouts();
+  }
+
+  updateReadouts() {
+    if (!this.sliders) return;
+    if (!this._ro) {
+      this._ro = {};
+      this.sliders.querySelectorAll('[data-live]').forEach((e) => (this._ro[e.getAttribute('data-live')] = e));
+      this._rt = {};
+      this.sliders.querySelectorAll('[data-tgt]').forEach((e) => (this._rt[e.getAttribute('data-tgt')] = e));
+    }
+    const A = (k) => this.P[k] || (k === 'splitAll' ? this.P.split0 : null);
+    for (const k in this._ro) { const p = A(k); if (p) this._ro[k].textContent = p.v.toFixed(2); }
+    for (const k in this._rt) {
+      const p = A(k);
+      if (p) this._rt[k].textContent = p.t.toFixed(2);
+      else if (k in this.gains) this._rt[k].textContent = this.gains[k].toFixed(2);
+      else if (k === 'antic') this._rt[k].textContent = String(Math.round(this.anticMs));
+    }
+  }
+
+  syncSliders() {
+    if (!this.sliders) return;
+    this.sliders.querySelectorAll('[data-slider]').forEach((el) => {
+      const id = el.getAttribute('data-slider');
+      const p = this.P[id] || (id === 'splitAll' ? this.P.split0 : null);
+      if (p && document.activeElement !== el) el.value = p.t;
+    });
+  }
+
+  // ---- panel wiring ------------------------------------------------------
+  renderVals() {
+    const set = (id) => (e) => { if (this.P[id]) this.P[id].t = Number(e.target.value); };
+    const gain = (id) => (e) => { this.gains[id] = Number(e.target.value); if (this._rt && this._rt[id]) this._rt[id].textContent = Number(e.target.value).toFixed(2); };
+    const P = (id, label, min, max, step) => ({ id, label, min, max, step, value: this.P[id].t, onInput: set(id) });
+    return {
+      showPanel: this.props.showPanel ?? true,
+      rootRef: this.rootRef,
+      states: ['idle', 'thinking', 'alert', 'speaking', 'exiting'].map((id) => ({ id, fire: () => this.go(id) })),
+      shapeParams: [
+        P('sides', 'sides', 3, 64, 0.1),
+        P('radius', 'radius', 8, 320, 1),
+        P('corner', 'cornerRadius', 0, 1, 0.01),
+        P('squashX', 'squashX', 0.5, 1.6, 0.01),
+        P('squashY', 'squashY', 0.5, 1.6, 0.01),
+        P('rotation', 'rotation', -180, 180, 1),
+        P('scale', 'scale', 0.1, 1.6, 0.01),
+        { id: 'splitAll', label: 'split (all, 80ms stagger)', min: 0, max: 1, step: 0.01, value: this.P.split0.t, onInput: (e) => this.setSplit(Number(e.target.value), 80) },
+        P('split0', 'split · dot 0', 0, 1, 0.01),
+        P('split1', 'split · dot 1', 0, 1, 0.01),
+        P('split2', 'split · dot 2', 0, 1, 0.01),
+        P('posX', 'x', -1600, 1600, 10),
+        P('posY', 'y', -600, 600, 10)
+      ],
+      eyeParams: [
+        P('spineL', 's · spine L', 0, 40, 0.5),
+        P('spineR', 's · spine R', 0, 40, 0.5),
+        P('armL', 'a · arm L', 0, 40, 0.5),
+        P('armR', 'a · arm R', 0, 40, 0.5),
+        P('tiltL', 'tilt · L', -20, 20, 0.5),
+        P('tiltR', 'tilt · R', -20, 20, 0.5),
+        P('weightL', 'w · thickness L', 1, 18, 0.1),
+        P('weightR', 'w · thickness R', 1, 18, 0.1),
+        P('gap', 'gap', 8, 90, 0.5),
+        P('eyeScale', 'eye scale', 0.5, 4, 0.05),
+        P('eyeX', 'offsetX', -200, 200, 1),
+        P('eyeY', 'offsetY', -200, 200, 1)
+      ],
+      expressions: [
+        { id: 'neutral', fire: () => this.setExpr('neutral') },
+        { id: 'alert', fire: () => this.setExpr('alert') },
+        { id: 'focused', fire: () => this.setExpr('focused') },
+        { id: 'worried', fire: () => this.setExpr('worried') },
+        { id: 'dot', fire: () => this.setExpr('dot') },
+        { id: 'blink', fire: () => this.blink() },
+        { id: 'wink', fire: () => this.wink() },
+        { id: 'jump', fire: () => this.jump() }
+      ],
+      springParams: [
+        { id: 'sK', label: 'shape stiffness ×', min: 0.3, max: 2, step: 0.05, value: 1, onInput: gain('sK') },
+        { id: 'sD', label: 'shape damping ×', min: 0.3, max: 2, step: 0.05, value: 1, onInput: gain('sD') },
+        { id: 'eK', label: 'eye stiffness ×', min: 0.3, max: 2, step: 0.05, value: 1, onInput: gain('eK') },
+        { id: 'eD', label: 'eye damping ×', min: 0.3, max: 2, step: 0.05, value: 1, onInput: gain('eD') },
+        { id: 'antic', label: 'anticipation ms', min: 0, max: 260, step: 5, value: this.anticMs, onInput: (e) => { this.anticMs = Number(e.target.value); } }
+      ],
+      reset: () => {
+        this.base.posX.k = 200; this.base.posX.d = 24;
+        const T = this.targetsFor(this.state.active);
+        for (const k in T) if (this.P[k]) this.P[k].t = T[k];
+        this.phase = this.state.active; this.clock = 0; this.exitT = -1; this.hist = [];
+        this.setExpr(T.expr || 'neutral');
+        this.syncSliders();
+      }
+    };
+  }
+}
+</script>
+</body>
+</html>
